@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 500" role="img" aria-label="Knowing the chart is worth more than any rule" font-family="system-ui, -apple-system, Segoe UI, sans-serif">
+  <rect width="860" height="500" fill="#ffffff"/>
+  <text x="32.0" y="40.0" font-size="19" fill="#191919" text-anchor="start" font-weight="600">Knowing the chart is worth more than any rule</text>
+  <text x="32.0" y="63.0" font-size="13" fill="#666666" text-anchor="start" font-weight="400">Average loss per $100 bet. Players: 100 million hands each. Rules: exact differences.</text>
+  <text x="276.0" y="100.0" font-size="13" fill="#666666" text-anchor="end" font-weight="400">How you play</text>
+  <text x="276.0" y="250.0" font-size="13" fill="#666666" text-anchor="end" font-weight="400">Basic strategy, but</text>
+  <text x="276.0" y="129.0" font-size="14" fill="#191919" text-anchor="end" font-weight="600">Basic strategy</text>
+  <rect x="290.0" y="112.0" width="32.4" height="24.0" fill="#257de0" rx="3"/>
+  <text x="332.4" y="129.0" font-size="14" fill="#191919" text-anchor="start" font-weight="600">$0.43</text>
+  <text x="276.0" y="165.0" font-size="14" fill="#191919" text-anchor="end" font-weight="600">Never risks a bust</text>
+  <rect x="290.0" y="148.0" width="296.9" height="24.0" fill="#257de0" rx="3"/>
+  <text x="596.9" y="165.0" font-size="14" fill="#191919" text-anchor="start" font-weight="600">$3.96</text>
+  <text x="276.0" y="201.0" font-size="14" fill="#191919" text-anchor="end" font-weight="600">Copies the dealer</text>
+  <rect x="290.0" y="184.0" width="425.1" height="24.0" fill="#257de0" rx="3"/>
+  <text x="725.1" y="201.0" font-size="14" fill="#191919" text-anchor="start" font-weight="600">$5.67</text>
+  <text x="276.0" y="277.0" font-size="14" fill="#191919" text-anchor="end" font-weight="600">Single deck</text>
+  <rect x="290.0" y="260.0" width="2.0" height="24.0" fill="#d2540a" rx="3"/>
+  <text x="302.0" y="277.0" font-size="14" fill="#191919" text-anchor="start" font-weight="600">you win $0.14</text>
+  <text x="276.0" y="313.0" font-size="14" fill="#191919" text-anchor="end" font-weight="600">No double after split</text>
+  <rect x="290.0" y="296.0" width="41.6" height="24.0" fill="#d2540a" rx="3"/>
+  <text x="341.6" y="313.0" font-size="14" fill="#191919" text-anchor="start" font-weight="600">$0.55</text>
+  <text x="276.0" y="349.0" font-size="14" fill="#191919" text-anchor="end" font-weight="600">Dealer hits soft 17</text>
+  <rect x="290.0" y="332.0" width="48.3" height="24.0" fill="#d2540a" rx="3"/>
+  <text x="348.3" y="349.0" font-size="14" fill="#191919" text-anchor="start" font-weight="600">$0.64</text>
+  <text x="276.0" y="385.0" font-size="14" fill="#191919" text-anchor="end" font-weight="600">Blackjack pays 6 to 5</text>
+  <rect x="290.0" y="368.0" width="134.4" height="24.0" fill="#d2540a" rx="3"/>
+  <text x="434.4" y="385.0" font-size="14" fill="#191919" text-anchor="start" font-weight="600">$1.79</text>
+</svg>

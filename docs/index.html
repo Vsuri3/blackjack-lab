@@ -1,0 +1,707 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Blackjack Lab</title>
+<style>
+  :root { --ink: #0d2b32; --text: #33494f; --teal: #0f3d33; --yellow: #f2b134; --line: #d3ddd8; --tag: #e6eeea; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #fff; color: var(--text); font: 17px/1.6 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width: 1080px; margin: 0 auto; padding: 40px 20px 72px; }
+  h1, h2, h3 { color: var(--ink); line-height: 1.15; margin: 0; letter-spacing: -.02em; }
+  h1 { font-size: clamp(36px, 7vw, 60px); font-weight: 800; }
+  h2 { font-size: 26px; }
+  h3 { font-size: 18px; }
+  p { margin: 0; max-width: 64ch; }
+  button { font: inherit; }
+  :focus-visible { outline: 3px solid #b04a0c; outline-offset: 3px; }
+  [hidden] { display: none !important; }
+  main > p { margin: 14px 0 28px; }
+  .button { display: inline-block; padding: .75rem 1.4rem; border: 1.5px solid var(--ink); border-radius: 4px; color: var(--ink); text-decoration: none; font-weight: 600; line-height: 1.3; }
+  .button:hover { background: var(--tag); }
+  .button.solid { background: var(--ink); color: #fff; }
+  .button.solid:hover { background: var(--teal); border-color: var(--teal); }
+  .stage { position: relative; min-width: 0; background: var(--yellow); overflow: hidden; }
+  .stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; cursor: grab; opacity: 0; }
+  .stage canvas:active { cursor: grabbing; }
+  .stage canvas:focus-visible { outline: 3px solid var(--ink); outline-offset: -6px; }
+  .ready .stage canvas { opacity: 1; }
+  .picker { display: grid; grid-template-columns: repeat(3, 1fr); gap: .5rem; }
+  .picker.one, .picker.two { grid-template-columns: 1fr; }
+  .picker button { font: inherit; font-size: 1rem; font-weight: 600; line-height: 1.2; min-height: 2.75rem; padding: .4rem .5rem; color: var(--ink); background: #fff; border: 1.5px solid var(--ink); border-radius: 4px; cursor: pointer; }
+  .picker button:hover { background: var(--tag); }
+  .picker button[aria-pressed=true] { background: var(--ink); color: #fff; }
+  .info { color: var(--ink); min-height: 3.3em; }
+  .info strong { display: block; font-size: 1.125rem; }
+  .info span + span::before { content: ". "; }
+  .card { display: grid; grid-template-columns: 1fr 1.15fr; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+  .card + .card { margin-top: 2rem; }
+  .card h3 { font-size: 1.625rem; line-height: 1.15; }
+  .panel { display: grid; grid-template-columns: 1fr 21rem; grid-template-rows: 1fr auto; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; scroll-margin-top: 1rem; }
+  .panel .stage { min-height: 32rem; }
+  .panel .info { grid-column: 1; padding: 1rem 1.5rem; border-top: 1px solid var(--line); max-width: none; }
+  .controls { grid-column: 2; grid-row: 1 / span 2; border-left: 1px solid var(--line); padding: 1.5rem; display: grid; gap: 1.5rem; align-content: start; }
+  fieldset { border: 0; margin: 0; padding: 0; min-width: 0; display: grid; gap: .6rem; }
+  legend { color: var(--ink); font-weight: 700; font-stretch: 100%; padding: 0; margin-bottom: .6rem; }
+  .says { font-size: 1rem; line-height: 1.45; min-height: 2.9em; }
+  .slide { display: grid; grid-template-columns: 1fr auto; line-height: 1.3; font-size: 1rem; }
+  .slide output { color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; }
+  input[type=range] { grid-column: 1 / -1; width: 100%; height: 2rem; margin: 0; accent-color: var(--ink); cursor: grab; }
+  .block { margin-top: 4.5rem; display: grid; gap: 1.1rem; justify-items: start; }
+  .steps { list-style: none; counter-reset: s; margin: .75rem 0 0; padding: 0; display: grid; grid-template-columns: repeat(5, 1fr); gap: 2rem 1.75rem; width: 100%; }
+  .steps li { counter-increment: s; display: grid; gap: .6rem; justify-items: start; grid-row: span 4; grid-template-rows: subgrid; row-gap: .6rem; }
+  .steps li::before { content: counter(s); display: grid; place-items: center; width: 2.25rem; height: 2.25rem; border-radius: 50%; background: var(--yellow); color: var(--ink); font-weight: 750; }
+  .steps button, .block > button { font: inherit; font-weight: 600; background: #fff; cursor: pointer; }
+  .steps button { padding: .55rem 1rem; }
+  .scroll { width: 100%; overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; text-align: left; }
+  th, td { padding: .7rem 1.5rem .7rem 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--ink); font-weight: 600; }
+  .num { text-align: right; font-variant-numeric: tabular-nums; }
+  .code { grid-template-columns: 1fr 1.35fr; gap: 2rem 3.5rem; align-items: start; }
+  .code > div { display: grid; gap: 1.1rem; }
+  .code figure { margin: 0; min-width: 0; width: 100%; }
+  pre { margin: 0; padding: 1.5rem; background: var(--ink); color: #e9f1f1; border-radius: 6px; overflow-x: auto; font: .875rem/1.6 ui-monospace, Menlo, Consolas, monospace; }
+  figcaption { margin-top: .75rem; font-size: 1rem; }
+  .game .stage { display: grid; align-content: center; justify-items: center; gap: 1.5rem; padding: 2.5rem 1.5rem 2rem; overflow: visible; }
+  .say { color: var(--ink); font-size: 1.1875rem; font-weight: 600; line-height: 1.4; text-align: center; text-wrap: balance; min-height: 2.8em; max-width: 34ch; margin-top: .5rem; }
+  .moves { display: flex; flex-wrap: wrap; justify-content: center; gap: .75rem; min-height: 3.1rem; }
+  .moves button { font: inherit; font-weight: 600; line-height: 1.3; cursor: pointer; }
+  .moves .button:not(.solid) { background: transparent; }
+  .moves .button:not(.solid):hover { background: #ffffff66; }
+  .game .info { min-height: 0; }
+  .game .says { min-height: 5.8em; }
+  #run:disabled { opacity: .5; cursor: default; }
+  .chart { position: relative; width: 100%; }
+  .chart svg { display: block; width: 100%; height: auto; }
+  .chart text { font: 500 13px system-ui, sans-serif; fill: var(--text); }
+  #results th { white-space: nowrap; }
+  .key { display: inline-block; width: 1.1rem; height: 4px; border-radius: 2px; margin-right: .6rem; vertical-align: middle; }
+  .many { width: 100%; display: grid; gap: 1.25rem; padding: 1.75rem; background: var(--yellow); border-radius: 8px; }
+  .many .slide { color: var(--ink); font-weight: 600; max-width: 32rem; }
+  .legend { display: flex; flex-wrap: wrap; gap: .3rem 1.75rem; font-size: 1rem; }
+  .many .button { justify-self: start; font: inherit; font-weight: 600; line-height: 1.3; cursor: pointer; }
+  .many .button:not(.solid) { background: transparent; }
+  .many .button:not(.solid):hover { background: #ffffff66; }
+  .many .button:disabled { opacity: .5; cursor: default; }
+  .block sup { line-height: 0; }
+  @media (max-width: 64rem) {
+    .steps { grid-template-columns: 1fr 1fr; }
+    .panel { grid-template-columns: 1fr; grid-template-rows: none; }
+    .panel { overflow: clip; }
+    .panel .stage { min-height: 0; height: clamp(15rem, 40vh, 28rem); position: sticky; top: 0; z-index: 2; }
+    .controls { grid-column: 1; grid-row: auto; border-left: 0; border-top: 1px solid var(--line); }
+  }
+  @media (max-width: 52rem) {
+    .intro, .title, .card, .about, .code, .facts { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 64rem) {
+    .panel.game .stage { position: relative; height: auto; }
+    .game .says { min-height: 0; }
+  }
+  @media (max-width: 44rem) {
+    .many { padding: 1.25rem; }
+    .block th, .block td { padding-right: .9rem; }
+    .steps, .steps.three { grid-template-columns: 1fr; }
+    .controls, .panel .info { padding: 1.25rem; }
+    .block { margin-top: 3.5rem; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    * { transition: none !important; animation-duration: 1ms !important; animation-delay: 0s !important; }
+  }
+  .hint { font-size: 1rem; line-height: 1.45; min-height: 2.9em; }
+  .steps.four { grid-template-columns: repeat(4, 1fr); }
+  @media (max-width: 64rem) {
+    .steps.four { grid-template-columns: 1fr 1fr; }
+    .hint { min-height: 0; }
+  }
+  @media (max-width: 44rem) {
+    .steps.four { grid-template-columns: 1fr; }
+    .game .stage { padding-inline: .75rem; }
+  }
+  .pc { width: var(--card, 4.25rem); aspect-ratio: 5 / 7; perspective: 40rem; animation: dealt .3s cubic-bezier(.3, .7, .3, 1); }
+  .pc > div { position: relative; width: 100%; height: 100%; transform-style: preserve-3d; transition: transform .35s cubic-bezier(.3, .7, .3, 1); }
+  .pc.down > div { transform: rotateY(180deg); }
+  .pc i { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; border-radius: 6px; border: 1.5px solid var(--ink); background: #fff; color: var(--ink); font-style: normal; line-height: 1; backface-visibility: hidden; }
+  .pc i b { font-size: calc(var(--card, 4.25rem) * .4); font-weight: 750; }
+  .pc i span { font-size: calc(var(--card, 4.25rem) * .42); }
+  .pc.red i { color: #c22f1f; }
+  .pc i + i { transform: rotateY(180deg); background: repeating-linear-gradient(45deg, var(--teal) 0 5px, var(--ink) 5px 10px); box-shadow: inset 0 0 0 4px #fff; }
+  .pc.third { transform: rotate(90deg); margin-inline: .8rem; animation: none; }
+  @keyframes dealt { from { transform: translate(6rem, -5rem) rotate(12deg); opacity: 0; } }
+  .felt { align-content: center; gap: 1.1rem !important; }
+  .table { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem 2rem; align-items: start; width: min(100%, 42rem); }
+  .table.one { grid-template-columns: 1fr; gap: .9rem; }
+  .hand { display: grid; justify-items: center; align-content: start; gap: .5rem; padding: .7rem .5rem; border-radius: 8px; border: 2px solid transparent; transition: background .3s, border-color .3s; }
+  .hand.won { background: #ffffff80; border-color: var(--ink); }
+  .hand.active { border-color: var(--ink); }
+  .cards { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: .4rem; min-height: calc(var(--card, 4.25rem) * 1.4); }
+  .total { color: var(--ink); font-size: 1.5rem; font-weight: 750; line-height: 1.2; min-height: 1.2em; font-variant-numeric: tabular-nums; }
+  .result { color: var(--ink); font-weight: 600; font-size: 1rem; line-height: 1.3; min-height: 1.3em; }
+  .mine { display: flex; flex-wrap: wrap; justify-content: center; gap: .5rem; min-height: 9.5rem; }
+  .say.wide { max-width: 46ch; margin: 0; }
+  .felt .moves { min-height: 3.1rem; }
+  .moves.left { justify-content: flex-start; }
+  .game .felt + .controls .says { min-height: 4.4em; }
+  .check { display: flex; gap: .6rem; align-items: center; color: var(--ink); font-weight: 600; cursor: pointer; }
+  .check input { width: 1.25rem; height: 1.25rem; accent-color: var(--ink); }
+  .grid-table { width: auto; border-collapse: separate; border-spacing: 2px; text-align: center; }
+  .grid-table th { padding: .15rem .3rem; border: 0; text-align: center; font-size: 1rem; font-variant-numeric: tabular-nums; }
+  .grid-table td { padding: 0; border: 0; }
+  .grid-table caption { text-align: left; color: var(--ink); font-weight: 700; font-stretch: 100%; padding-bottom: .5rem; }
+  .grid-table button { display: block; width: 100%; min-width: 2.1rem; height: 2.1rem; padding: 0; border: 0; border-radius: 3px; color: #fff; font: 700 1rem/1 system-ui, sans-serif; cursor: pointer; transition: transform .15s; }
+  .grid-table button:hover { transform: scale(1.12); }
+  .grid-table button[aria-pressed=true] { outline: 3px solid var(--ink); outline-offset: 1px; position: relative; z-index: 1; }
+  .legend .key { height: .8rem; }
+  .draw { background: var(--teal) !important; }
+  .stand { background: #b04a0c !important; }
+  .wrong { box-shadow: inset 0 0 0 4px var(--yellow); }
+  .key.wrong { background: #b04a0c; width: 1.3rem; box-shadow: inset 0 0 0 3px var(--yellow); }
+  .grids { display: flex; flex-wrap: wrap; gap: 1.75rem 2.25rem; align-items: flex-start; }
+  .grids button { opacity: 0; }
+  .grids.grown button { opacity: 1; animation: pop .35s cubic-bezier(.3, .7, .3, 1) backwards; animation-delay: calc(var(--d) * 28ms); }
+  @keyframes pop { from { transform: scale(0); opacity: 0; } }
+  .mS { background: #c04b08; }
+  .mH { background: #257de0; }
+  .mD { background: #0f8a5f; }
+  .mP { background: #8a1f6e; }
+  .worths { list-style: none; margin: .9rem 0 0; padding: 0; display: grid; gap: .5rem; }
+  .worths li { display: grid; grid-template-columns: 5rem 1fr 6rem; align-items: center; gap: 1rem; }
+  .worths i { position: relative; height: 1.4rem; background: #ffffff70; border-radius: 3px; }
+  .worths i::before { content: ""; position: absolute; inset-block: 0; left: var(--from); width: var(--size); background: #b04a0c; border-radius: 3px; transition: left .35s, width .35s; }
+  .worths i::after { content: ""; position: absolute; left: 50%; inset-block: -.2rem; border-left: 2px solid var(--ink); }
+  .worths .up::before { background: var(--teal); }
+  .worths b { font-weight: 600; font-variant-numeric: tabular-nums; }
+  .worths .best { font-weight: 800; text-decoration: underline; text-underline-offset: .2em; }
+  .drill { grid-template-columns: auto 1fr; column-gap: 3rem; align-items: center; }
+  .drill > div:last-child { display: grid; gap: 1.1rem; }
+  .flash { --card: 8.5rem; width: 8.5rem; min-height: 11.9rem; }
+  .flash .pc { animation-duration: .16s; }
+  .count-bars { list-style: none; margin: .5rem 0 0; padding: 0; width: 100%; display: grid; grid-template-columns: repeat(15, 1fr); gap: .35rem; }
+  .count-bars li { position: relative; height: 18rem; text-align: center; font-variant-numeric: tabular-nums; }
+  .count-bars i { position: absolute; inset-inline: 8%; top: 50%; height: calc(var(--h) * 34%); background: #c04b08; border-radius: 0 0 3px 3px; transform: scaleY(0); transform-origin: top; transition: transform .7s cubic-bezier(.3, .7, .3, 1); transition-delay: calc(var(--i) * 45ms); }
+  .count-bars .up i { top: auto; bottom: 50%; background: #0f8a5f; border-radius: 3px 3px 0 0; transform-origin: bottom; }
+  .count-bars.grown i { transform: none; }
+  .count-bars li::before { content: ""; position: absolute; inset-inline: 0; bottom: 1.8rem; height: calc(var(--o) * 3.5rem); background: #dbe4e4; border-radius: 3px 3px 0 0; }
+  .count-bars li::after { content: ""; position: absolute; inset-inline: -.2rem; top: 50%; border-top: 1.5px solid var(--text); }
+  .count-bars b { position: absolute; inset-inline: 0; top: calc(50% + var(--h) * 34% + .1rem); font-size: .9375rem; line-height: 1.3; color: var(--ink); }
+  .count-bars .up b { top: auto; bottom: calc(50% + var(--h) * 34% + .1rem); }
+  .count-bars span { position: absolute; inset-inline: 0; bottom: 0; }
+  .slot { width: var(--card, 4.25rem); aspect-ratio: 5 / 7; border: 2px dashed #0d2b3255; border-radius: 6px; }
+  @media (max-width: 64rem) {
+    .game .felt + .controls .says { min-height: 0; }
+  }
+  @media (max-width: 44rem) {
+    .table { gap: .5rem; --card: 3rem; }
+    .table .total { font-size: 1.25rem; }
+    .mine { min-height: 7.5rem; }
+    .grid-table button, #rule-grid button { min-width: 1.75rem; height: 1.9rem; }
+    .grids { gap: 1.5rem; }
+    .worths li { grid-template-columns: 4rem 1fr 4.6rem; gap: .6rem; }
+    .drill { grid-template-columns: 1fr; justify-items: center; }
+    .count-bars { grid-template-columns: repeat(15, minmax(0, 1fr)); gap: .15rem; }
+    .count-bars b { font-size: .625rem; }
+    .count-bars span { font-size: .75rem; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <h1>Blackjack Lab</h1>
+  <p>Every hand in blackjack has a best move. I wrote a program that works them all out from scratch, and here it coaches you while you play.</p>
+
+  <section class="panel game" aria-label="Play blackjack">
+    <div class="stage felt">
+      <div class="table one">
+        <div class="hand"><h3>Dealer</h3><div class="cards" id="dealer-cards"></div><b class="total" id="dealer-total"></b></div>
+        <div class="mine" id="hands"></div>
+      </div>
+      <p class="say wide" id="say" aria-live="polite"></p>
+      <div class="moves" id="moves"></div>
+    </div>
+    <div class="controls">
+      <fieldset><legend>The coach</legend>
+        <div class="picker one" id="hints"></div>
+        <p class="says" id="coach" aria-live="polite"></p>
+      </fieldset>
+      <div>
+        <label class="check"><input type="checkbox" id="show-count"> Show the card count</label>
+        <p class="hint" id="count" hidden></p>
+      </div>
+    </div>
+    <p class="info" id="record"></p>
+  </section>
+
+  <section class="block">
+    <h2>The best move for every hand</h2>
+    <p>This is basic strategy. I didn't copy it from a book. The program tries every card that could come next, for every hand, and picks the move that's worth the most. Tap a square to see what each move is worth on a $100 bet. The dealer's card runs along the top.</p>
+    <div class="grids" id="grids"></div>
+    <p class="legend"><span><span class="key mS"></span>Stand</span><span><span class="key mH"></span>Hit</span><span><span class="key mD"></span>Double</span><span><span class="key mP"></span>Split</span></p>
+    <div class="many"><div class="info" id="choice" aria-live="polite"></div></div>
+  </section>
+
+  <section class="block">
+    <h2>Does it really matter?</h2>
+    <p>Three players sit down for 100,000 hands. One follows the chart. One never takes a card that could bust. One plays exactly like the dealer. The dashed lines are what the C++ engine measured over 100 million hands.</p>
+    <button type="button" class="button" id="run">Run it again</button>
+    <div class="chart" id="chart"></div>
+    <div class="scroll"><table>
+      <thead><tr><th>Player</th><th class="num">Result</th><th class="num">Cost per $100 bet</th><th class="num">Long run</th></tr></thead>
+      <tbody id="results"></tbody>
+    </table></div>
+    <p>Copying the dealer looks fair, but the dealer goes last. If you both bust, you've already lost.</p>
+  </section>
+
+  <section class="block">
+    <h2>Four rules worth remembering</h2>
+    <ol class="steps four">
+      <li><h3>Split aces and 8s</h3><p>Two 8s make 16, the worst hand there is. Two hands starting with 8 lose a lot less.</p></li>
+      <li><h3>Never split 10s</h3><p>You already have 20. Splitting swaps a great hand for two ordinary ones.</p></li>
+      <li><h3>Let the dealer bust</h3><p>Against a 4, 5 or 6 the dealer busts about 40% of the time, so stand on 12 or more.</p></li>
+      <li><h3>Walk past 6 to 5</h3><p>A table that pays 6 to 5 for blackjack costs $1.36 more on every $100. That's three times what the chart costs you.</p></li>
+    </ol>
+  </section>
+
+  <section class="block">
+    <h2>Learn to count cards</h2>
+    <p>The dealt cards change the odds. When lots of small cards are gone, the shoe is full of tens and aces, and that's good for you. Counting is how you notice.</p>
+    <div class="many drill">
+      <div class="flash" id="flash"></div>
+      <div>
+        <label class="slide"><span>Speed</span><output id="speed-n"></output><input type="range" id="speed" min="0" max="2" value="0"></label>
+        <p class="info" id="drill-says" aria-live="polite"></p>
+        <div class="moves left" id="drill-moves"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="block">
+    <h2>What the count tells you</h2>
+    <p>This is your edge in percent at each true count, which is the count divided by the decks left. It comes from 300 million hands. The grey bars show how often each count comes up.</p>
+    <ul class="count-bars" id="count-bars"></ul>
+    <p>Betting 1 unit normally, up to 12 when the count is high, and changing a few moves to match it wins about 1.6 units per 100 hands. But a typical 100 hands swings by 39 units either way, so it takes a big bankroll and a lot of patience. Casinos can also ask counters to leave.</p>
+  </section>
+
+  <section class="block code">
+    <div>
+      <h2>Solving it from scratch</h2>
+      <p>The value of hitting depends on what you'd do with the next card, which depends on the card after that. The C++ solver follows every path to the end and remembers each hand it has already worked out. It fills in the whole chart in about 0.6 seconds.</p>
+      <p>I checked it two ways. A second solver in Python, for a shoe that never runs out, agrees when the C++ shoe gets big enough. And 200 million simulated rounds came out within 0.01% of the predicted result.</p>
+    </div>
+    <figure>
+      <pre tabindex="0"><code>Node n{stand_value(t), 0};
+for (int card = 1; card &lt;= 10; ++card) {
+  if (shoe_[card] &lt;= 0) continue;
+  Total next = t;
+  next.add(card);
+  const double p =
+      static_cast&lt;double&gt;(shoe_[card]) / left_;
+  if (next.bust()) { n.hit -= p; continue; }
+  take(card);
+  n.hit += p * play_on(next);
+  give(card);
+}
+seen_.emplace(key_, n);
+return n;</code></pre>
+      <figcaption>What standing and hitting are worth, from the C++ solver.</figcaption>
+    </figure>
+  </section>
+</main>
+
+<script>
+// Shared by the card game pages: small helpers and the playing cards themselves.
+const $ = id => document.getElementById(id);
+const num = n => Math.round(n).toLocaleString('en');
+const pct = (x, places = 1) => (100 * x).toFixed(places) + '%';
+const signed = (x, places = 0) => (x < 0 ? '−' : '+') + '$' + Math.abs(x).toLocaleString('en', { minimumFractionDigits: places, maximumFractionDigits: places });
+const calm = matchMedia('(prefers-reduced-motion: reduce)');
+const wait = ms => new Promise(done => setTimeout(done, calm.matches ? 0 : ms));
+
+// xorshift128 in plain integers, because the simulations need many millions of numbers.
+let [x0, x1, x2, x3] = crypto.getRandomValues(new Int32Array(4));
+x0 |= 1;
+function bits() {
+  let t = x3;
+  x3 = x2; x2 = x1; x1 = x0;
+  t ^= t << 11; t ^= t >>> 8;
+  return (x0 = t ^ x0 ^ (x0 >>> 19)) >>> 0;
+}
+const below = n => Math.floor(bits() / 4294967296 * n);
+
+// A card is 4 * rank + suit, with rank 0 for a two up to 12 for an ace.
+const RANKS = '23456789TJQKA', SUITS = ['♣', '♦', '♥', '♠'];
+const rankName = card => RANKS[card >> 2].replace('T', '10');
+function cardElement(card, down) {
+  const box = document.createElement('div');
+  box.className = 'pc' + (down ? ' down' : '') + (card % 4 === 1 || card % 4 === 2 ? ' red' : '');
+  // The odd character keeps phones from turning the suits into emoji.
+  box.innerHTML = `<div><i><b>${rankName(card)}</b><span>${SUITS[card % 4]}\uFE0E</span></i><i></i></div>`;
+  box.setAttribute('aria-hidden', 'true');
+  return box;
+}
+function shuffled(decks) {
+  const cards = Array.from({ length: 52 * decks }, (_, i) => i % 52);
+  for (let i = cards.length - 1; i > 0; i--) {
+    const j = below(i + 1);
+    [cards[i], cards[j]] = [cards[j], cards[i]];
+  }
+  return cards;
+}
+
+function buttons(box, ...items) {
+  const had = box.contains(document.activeElement);
+  box.replaceChildren(...items.map(([label, act], i) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = i ? 'button' : 'button solid';
+    b.textContent = label;
+    b.onclick = act;
+    return b;
+  }));
+  if (had && box.firstChild) box.firstChild.focus({ preventScroll: true });
+}
+// A row of buttons where one is chosen.
+function picker(box, options, start, act) {
+  const press = key => { for (const b of box.children) b.setAttribute('aria-pressed', b.dataset.key === key); };
+  for (const key in options) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.dataset.key = key;
+    b.textContent = options[key];
+    b.onclick = () => { press(key); act(key); };
+    box.append(b);
+  }
+  press(start);
+}
+function whenSeen(box, act) {
+  new IntersectionObserver((entries, watch) => {
+    if (!entries.some(e => e.isIntersecting)) return;
+    watch.disconnect();
+    act();
+  }, { threshold: .2 }).observe(box);
+}
+let pageWidth = innerWidth;
+function onWidth(act) {
+  addEventListener('resize', () => { if (innerWidth !== pageWidth) requestAnimationFrame(() => { pageWidth = innerWidth; act(); }); });
+}
+
+// Exact values from the C++ solver, in dollars per $100 bet, then results by true count.
+const CELLS = {"h5":[["HH",-29.2,-12.9,-58.5],["HH",-25.1,-9.5,-50.2],["HH",-20.5,-5.8,-41.1],["HH",-15.8,-1.7,-31.5],["HH",-14.9,0.2,-29.7],["HH",-47.4,-11.9,-94.9],["HH",-51.1,-18.7,-102.2],["HH",-54.2,-26.6,-108.3],["HH",-57.7,-36.6,-107.7],["HH",-77.0,-50.4,-122.9]],"h6":[["HH",-29.2,-14.2,-56.3],["HH",-24.9,-10.7,-47.7],["HH",-20.5,-7.0,-39.0],["HH",-15.7,-2.8,-29.6],["HH",-14.8,-0.9,-27.1],["HH",-47.4,-15.4,-89.0],["HH",-51.2,-22.0,-100.5],["HH",-54.1,-29.5,-106.4],["HH",-57.7,-39.0,-105.9],["HH",-76.9,-52.4,-120.9]],"h7":[["HH",-29.1,-10.9,-43.2],["HH",-24.8,-7.5,-35.2],["HH",-20.4,-3.8,-26.7],["HH",-15.7,0.2,-18.2],["HH",-14.8,3.5,-12.6],["HH",-47.5,-6.9,-58.4],["HH",-51.2,-21.2,-84.8],["HH",-54.2,-28.7,-95.4],["HH",-57.7,-37.3,-95.5],["HH",-76.9,-52.8,-108.9]],"h8":[["HH",-29.0,-2.0,-19.8],["HH",-24.8,1.0,-12.7],["HH",-20.4,4.6,-5.1],["HH",-15.7,8.1,2.5],["HH",-15.0,12.0,9.8],["HH",-47.6,8.4,-18.0],["HH",-51.2,-5.9,-44.9],["HH",-54.2,-21.1,-71.5],["HH",-57.7,-30.8,-76.6],["HH",-76.8,-44.9,-86.8]],"h9":[["HH",-29.0,7.7,7.0],["DH",-24.8,10.7,13.3],["DH",-20.3,13.7,19.8],["DH",-15.8,16.9,26.4],["DH",-15.0,20.2,32.9],["HH",-47.6,17.6,11.6],["HH",-51.3,10.0,-2.1],["HH",-54.3,-5.2,-29.8],["HH",-57.6,-21.8,-50.4],["HH",-76.8,-35.7,-60.5]],"h10":[["DH",-29.1,18.8,37.0],["DH",-24.8,21.2,42.3],["DH",-20.5,23.8,47.6],["DH",-16.0,26.5,53.1],["DH",-15.2,29.3,58.6],["DH",-47.6,26.0,40.1],["DH",-51.4,20.0,29.1],["DH",-54.2,11.7,14.7],["HH",-57.6,-5.3,-8.3],["HH",-76.8,-25.4,-31.5]],"h11":[["DH",-29.0,24.4,48.2],["DH",-24.9,26.6,53.0],["DH",-20.6,29.0,58.0],["DH",-16.0,31.6,63.1],["DH",-15.2,33.8,67.7],["DH",-47.7,29.3,46.6],["DH",-51.3,22.9,34.9],["DH",-54.2,15.6,22.7],["DH",-57.6,3.1,8.6],["HH",-76.8,-20.9,-22.4]],"h12":[["HH",-29.3,-25.3,-50.6],["HH",-25.2,-23.2,-46.5],["SS",-20.9,-21.2,-42.3],["SS",-16.3,-19.0,-38.0],["SS",-15.4,-17.0,-34.1],["HH",-47.6,-21.5,-51.0],["HH",-51.2,-27.5,-62.3],["HH",-54.1,-34.4,-74.5],["HH",-57.6,-42.7,-80.8],["HH",-76.9,-55.2,-88.2]],"h13":[["SS",-29.3,-30.8,-61.6],["SS",-25.2,-29.1,-58.2],["SS",-20.7,-27.3,-54.5],["SS",-16.2,-25.5,-51.1],["SS",-15.4,-23.7,-47.3],["HH",-47.6,-27.2,-59.3],["HH",-51.3,-32.7,-69.9],["HH",-54.2,-38.5,-80.4],["HH",-57.6,-46.8,-87.4],["HH",-76.9,-58.4,-91.7]],"s13":[["HH",-29.1,4.5,-6.7],["HH",-25.0,7.4,-0.1],["HH",-20.7,10.4,6.8],["DH",-15.9,13.7,14.0],["DH",-14.7,16.3,18.8],["HH",-47.3,12.0,-17.9],["HH",-51.0,5.2,-31.4],["HH",-53.9,-3.4,-44.3],["HH",-57.4,-16.9,-54.5],["HH",-77.0,-35.2,-73.8]],"h14":[["SS",-29.3,-36.3,-72.6],["SS",-25.1,-35.0,-69.9],["SS",-20.8,-33.5,-67.0],["SS",-16.2,-32.0,-64.1],["SS",-15.4,-30.2,-60.5],["HH",-47.6,-32.5,-67.5],["HH",-51.3,-37.0,-76.3],["HH",-54.2,-42.9,-87.4],["HH",-57.6,-50.5,-93.9],["HH",-76.9,-61.3,-95.3]],"s14":[["HH",-29.1,2.2,-6.7],["HH",-25.0,5.0,-0.3],["HH",-20.4,8.2,6.7],["DH",-15.9,11.6,13.8],["DH",-14.7,14.0,18.6],["HH",-47.3,7.7,-18.2],["HH",-51.0,1.6,-30.5],["HH",-54.1,-7.3,-44.6],["HH",-57.4,-20.1,-54.5],["HH",-77.0,-37.7,-73.8]],"h15":[["SS",-29.2,-41.8,-83.7],["SS",-25.1,-40.9,-81.7],["SS",-20.8,-39.8,-79.7],["SS",-16.3,-38.7,-77.4],["SS",-15.5,-36.9,-73.8],["HH",-47.7,-36.8,-74.5],["HH",-51.3,-41.6,-84.1],["HH",-54.2,-47.1,-94.8],["HH",-57.5,-54.2,-100.6],["HH",-76.9,-64.2,-99.0]],"s15":[["HH",-29.1,-0.2,-7.1],["HH",-24.7,2.8,-0.5],["DH",-20.4,5.9,6.2],["DH",-15.9,9.4,13.4],["DH",-14.7,11.8,18.3],["HH",-47.3,3.6,-17.7],["HH",-51.1,-2.8,-31.4],["HH",-54.0,-11.2,-45.1],["HH",-57.4,-23.5,-54.8],["HH",-77.0,-40.3,-74.1]],"h16":[["SS",-29.3,-47.0,-94.0],["SS",-25.2,-46.3,-92.7],["SS",-20.8,-45.6,-91.2],["SS",-16.4,-44.9,-89.8],["SS",-15.8,-42.5,-85.1],["HH",-47.7,-40.9,-81.7],["HH",-51.3,-45.3,-90.6],["HH",-54.3,-50.5,-100.9],["HH",-57.6,-57.1,-106.4],["HH",-76.8,-66.5,-102.1]],"s16":[["HH",-28.9,-2.3,-7.3],["HH",-24.7,0.7,-0.9],["DH",-20.4,3.9,5.9],["DH",-15.8,7.5,12.9],["DH",-14.6,10.2,18.6],["HH",-47.4,-0.8,-18.4],["HH",-51.1,-6.9,-31.7],["HH",-54.0,-15.1,-45.6],["HH",-57.4,-26.9,-55.4],["HH",-76.9,-42.9,-74.4]],"h17":[["SS",-15.3,-53.6,-107.3],["SS",-11.7,-53.2,-106.5],["SS",-7.9,-52.8,-105.7],["SS",-4.5,-51.8,-103.6],["SS",0.8,-50.5,-100.9],["SS",-10.9,-47.8,-95.7],["SS",-38.5,-50.1,-100.2],["SS",-42.2,-55.0,-109.9],["SS",-46.3,-61.3,-114.8],["SS",-63.7,-69.3,-107.8]],"s17":[["HH",-15.0,0.1,-0.4],["DH",-11.3,3.0,5.8],["DH",-7.4,6.2,12.4],["DH",-3.7,9.9,19.8],["DH",1.2,12.9,25.9],["HH",-10.4,5.5,-0.9],["HH",-38.3,-7.2,-25.1],["HH",-42.1,-14.7,-39.2],["HH",-46.3,-25.5,-49.5],["HH",-64.1,-43.7,-68.0]],"h18":[["SS",12.1,-62.4,-124.8],["SS",14.8,-62.2,-124.4],["SS",17.4,-61.4,-122.8],["SS",20.0,-61.1,-122.3],["SS",28.1,-60.4,-120.8],["SS",39.8,-58.7,-117.5],["SS",10.4,-58.7,-117.4],["SS",-18.5,-61.3,-122.6],["SS",-23.9,-67.1,-126.5],["SS",-37.5,-74.2,-117.7]],"s18":[["SS",12.4,6.3,12.1],["DS",15.1,9.1,17.9],["DS",18.0,12.4,24.9],["DS",20.3,15.2,30.4],["DS",28.0,19.1,38.3],["SS",40.2,17.2,22.4],["SS",10.8,4.1,-2.8],["HH",-18.3,-9.8,-28.5],["HH",-24.1,-20.7,-39.2],["HH",-38.0,-37.6,-56.0]],"h19":[["SS",38.6,-73.2,-146.5],["SS",40.1,-72.6,-145.1],["SS",42.0,-72.5,-144.9],["SS",44.1,-72.3,-144.7],["SS",49.4,-72.0,-144.0],["SS",61.5,-71.3,-142.6],["SS",59.1,-71.1,-142.2],["SS",28.4,-71.3,-142.6],["SS",-1.4,-74.8,-141.8],["SS",-11.2,-81.1,-131.5]],"s19":[["SS",38.9,12.3,24.1],["SS",40.7,15.3,30.4],["SS",42.2,17.7,35.5],["SS",44.3,20.7,41.4],["SS",49.4,24.0,48.0],["SS",61.6,22.1,32.1],["SS",59.6,15.3,19.4],["SS",28.8,0.7,-7.1],["SS",-1.6,-15.6,-29.1],["SS",-11.8,-31.6,-44.1]],"s20":[["SS",64.2,18.4,36.2],["SS",64.9,20.5,40.7],["SS",66.0,23.0,46.0],["SS",67.2,25.8,51.6],["SS",70.3,28.7,57.3],["SS",77.3,25.5,38.6],["SS",79.1,19.4,27.7],["SS",75.9,11.3,13.9],["SS",43.9,-5.3,-8.9],["SS",14.4,-25.6,-32.3]],"p1":[["PH",-29.0,8.4,-6.3,48.6],["PH",-24.9,10.6,0.3,53.3],["PH",-20.6,12.9,7.1,58.3],["PH",-16.1,16.1,14.1,63.4],["PH",-14.6,18.8,19.1,68.2],["PH",-47.2,16.4,-17.6,47.6],["PH",-50.9,9.5,-31.2,36.0],["PH",-53.8,-0.0,-45.1,23.8],["PH",-57.2,-13.3,-54.2,9.8],["PH",-77.0,-32.6,-73.8,-22.3]],"p2":[["PH",-29.3,-11.5,-58.5,-8.3],["PH",-25.1,-8.2,-50.3,-1.7],["PH",-20.8,-4.7,-41.5,5.3],["PH",-15.8,-0.5,-31.6,14.9],["PH",-14.9,1.5,-29.8,20.8],["PH",-47.5,-8.9,-94.9,-0.5],["HH",-51.1,-15.7,-102.2,-17.4],["HH",-54.0,-23.8,-108.0,-36.4],["HH",-57.7,-34.2,-107.7,-51.2],["HH",-77.0,-48.6,-122.9,-59.3]],"p3":[["PH",-29.2,-14.2,-56.3,-13.5],["PH",-25.1,-10.8,-48.1,-5.7],["PH",-20.3,-6.9,-38.6,3.3],["PH",-15.7,-2.8,-29.5,12.8],["PH",-14.8,-0.9,-27.1,18.4],["PH",-47.4,-15.4,-89.0,-6.6],["HH",-51.1,-21.9,-100.1,-23.0],["HH",-54.3,-29.5,-106.7,-41.3],["HH",-57.7,-39.0,-105.9,-55.5],["HH",-76.9,-52.4,-120.9,-62.7]],"p4":[["HH",-29.2,-2.0,-20.0,-16.4],["HH",-24.6,1.2,-12.7,-8.0],["HH",-20.2,4.8,-4.9,0.9],["PH",-15.6,8.4,2.8,10.7],["PH",-14.8,12.4,10.4,16.1],["HH",-47.3,8.7,-17.5,-13.3],["HH",-51.3,-5.9,-45.1,-28.8],["HH",-54.3,-21.0,-71.6,-46.7],["HH",-57.7,-30.6,-76.5,-60.1],["HH",-76.9,-44.8,-86.8,-66.4]],"p5":[["DH",-28.7,18.9,37.3,-18.8],["DH",-24.5,21.4,42.6,-10.7],["DH",-20.1,24.1,48.1,-1.6],["DH",-15.6,27.0,54.0,8.2],["DH",-14.7,29.9,59.9,13.6],["DH",-47.6,26.0,40.5,-19.9],["DH",-51.3,20.0,29.3,-35.4],["DH",-54.3,11.7,14.9,-52.8],["HH",-57.7,-5.3,-8.1,-65.3],["HH",-76.9,-25.4,-31.2,-70.4]],"p6":[["PH",-28.8,-25.3,-50.7,-20.6],["PH",-24.6,-23.2,-46.4,-11.8],["PS",-20.2,-21.0,-42.0,-2.5],["PS",-15.7,-18.9,-37.7,7.4],["PS",-15.5,-17.4,-34.8,11.7],["HH",-47.8,-22.1,-52.0,-24.9],["HH",-51.5,-27.9,-63.1,-39.8],["HH",-54.4,-34.7,-75.0,-56.7],["HH",-57.8,-43.0,-81.4,-68.9],["HH",-76.5,-55.6,-88.4,-73.4]],"p7":[["PS",-28.9,-36.9,-73.9,-14.4],["PS",-24.7,-35.5,-71.0,-5.9],["PS",-20.4,-34.0,-68.1,3.3],["PS",-16.5,-32.9,-65.8,11.5],["PS",-15.6,-31.1,-62.2,19.3],["PH",-47.9,-33.2,-69.2,-8.6],["HH",-51.6,-37.8,-78.1,-38.9],["HH",-54.6,-43.8,-89.4,-55.5],["HH",-57.2,-51.5,-95.7,-65.7],["HH",-76.7,-62.0,-96.4,-73.7]],"p8":[["PS",-29.0,-46.8,-93.7,3.0],["PS",-24.8,-46.2,-92.3,9.8],["PS",-21.2,-45.7,-91.4,16.3],["PS",-16.7,-45.0,-90.0,23.9],["PS",-15.7,-42.5,-85.1,32.8],["PH",-48.0,-40.8,-81.7,21.8],["PH",-51.8,-45.3,-90.7,-8.5],["PH",-53.9,-50.6,-101.1,-40.5],["PH",-57.3,-57.1,-106.5,-52.3],["PH",-76.8,-66.5,-101.9,-57.6]],"p9":[["PS",12.4,-62.3,-124.7,18.8],["PS",14.5,-62.3,-124.6,23.8],["PS",17.4,-61.4,-122.8,30.1],["PS",20.0,-61.1,-122.3,36.8],["PS",28.1,-60.4,-120.8,43.9],["SS",40.0,-58.7,-117.4,36.9],["PS",9.9,-58.7,-117.4,21.2],["PS",-18.5,-61.3,-122.6,-9.5],["SS",-23.5,-67.2,-126.6,-34.6],["SS",-37.5,-74.2,-117.4,-39.5]],"p10":[["SS",63.8,-85.4,-170.8,35.6],["SS",64.8,-85.4,-170.7,40.5],["SS",65.8,-85.3,-170.7,45.5],["SS",67.1,-85.3,-170.6,51.0],["SS",70.3,-85.2,-170.5,56.7],["SS",77.2,-85.0,-170.1,50.9],["SS",79.0,-85.0,-170.0,38.9],["SS",75.6,-84.9,-169.9,22.5],["SS",43.8,-85.9,-164.0,-3.0],["SS",15.1,-90.1,-149.7,-19.8]]};
+const COUNTS = [[-7,0.7,-3.69],[-6,1.2,-3.24],[-5,2.1,-2.55],[-4,3.9,-2.07],[-3,6.7,-1.61],[-2,12.4,-1.1],[-1,18.9,-0.62],[0,26.7,-0.16],[1,11.8,0.41],[2,6.5,0.93],[3,3.7,1.51],[4,2.1,2.09],[5,1.2,2.58],[6,0.7,3.11],[7,0.4,3.68]];
+
+const UPS = ['2', '3', '4', '5', '6', '7', '8', '9', '10', 'A'];
+const WORDS = { S: 'Stand', H: 'Hit', D: 'Double', P: 'Split' }, KEYS = 'SHDP';
+const worth = card => { const r = card >> 2; return r === 12 ? 1 : Math.min(10, r + 2); };
+const upIndex = card => (worth(card) + 8) % 10;
+function total(cards) {
+  let hard = 0, ace = false;
+  for (const c of cards) { const v = worth(c); hard += v; ace ||= v === 1; }
+  const soft = ace && hard <= 11;
+  return { best: soft ? hard + 10 : hard, soft };
+}
+const spoken = t => (t.soft && t.best < 21 ? 'soft ' : '') + t.best;
+// The chart square for a hand: [move and backup move, value of standing, hitting, doubling, splitting].
+function square(cards, up, canSplit) {
+  const t = total(cards);
+  if (canSplit) return CELLS['p' + worth(cards[0])][up];
+  return CELLS[(t.soft ? 's' : 'h') + t.best]?.[up] || [t.best >= 17 ? 'SS' : 'HH'];
+}
+
+/* The table */
+let shoe = [], running = 0, round, money = 0, right = 0, asked = 0, hints = 'after', busy = false;
+const say = text => { $('say').textContent = text; };
+const count = card => { const v = worth(card); return v >= 2 && v <= 6 ? 1 : v === 1 || v === 10 ? -1 : 0; };
+function take(hidden) {
+  const card = shoe.pop();
+  if (!hidden) running += count(card);
+  return card;
+}
+const trueCount = () => running / (shoe.length / 52);
+function showCount() {
+  $('count').hidden = !$('show-count').checked;
+  const t = trueCount();
+  $('count').textContent = `Running count ${running > 0 ? '+' : ''}${running}, true count ${t > 0 ? '+' : ''}${t.toFixed(1)}. ${t >= 1 ? 'The odds are on your side, so bet more.' : 'The house has the edge, so bet small.'}`;
+}
+function drawTable(fresh) {
+  // Only cards that weren't there before get dealt in, so the rest stay still.
+  const sync = (box, cards, hidden) => {
+    while (box.children.length > cards.length) box.lastChild.remove();
+    cards.forEach((c, i) => {
+      const down = hidden && i === 1, old = box.children[i];
+      if (old && old.card === c) { old.classList.toggle('down', down); return; }
+      const card = cardElement(c, true);
+      card.card = c;
+      old ? old.replaceWith(card) : box.append(card);
+      if (!down) setTimeout(() => card.classList.remove('down'), calm.matches ? 0 : 130);
+    });
+  };
+  sync($('dealer-cards'), round.dealer, round.hidden);
+  $('dealer-total').textContent = round.hidden ? '' : total(round.dealer).best;
+  while ($('hands').children.length > round.hands.length) $('hands').lastChild.remove();
+  round.hands.forEach((h, i) => {
+    let box = $('hands').children[i];
+    if (!box) { box = document.createElement('div'); box.innerHTML = '<div class="cards"></div><b class="total"></b><span class="result"></span>'; $('hands').append(box); }
+    box.className = 'hand' + (i === round.at && round.open && round.hands.length > 1 ? ' active' : '') + (h.result > 0 ? ' won' : '');
+    sync(box.children[0], h.cards);
+    box.children[1].textContent = h.cards.length > 1 ? spoken(total(h.cards)) : '';
+    box.children[2].textContent = h.result === undefined ? (h.stake > 100 ? '$200 bet' : '') : h.result > 0 ? `+$${h.result}` : h.result ? `−$${-h.result}` : 'push';
+  });
+  showCount();
+}
+function record() {
+  $('record').textContent = asked ? `${right} of your ${asked} ${asked === 1 ? 'decision' : 'decisions'} matched the best play. You're ${money === 0 ? 'even' : money > 0 ? `up $${money}` : `down $${-money}`}, betting $100 a hand.`
+    : 'Every bet is $100. The coach checks each move against the solved chart.';
+}
+async function newRound() {
+  if (busy) return;
+  busy = true;
+  if (shoe.length < 78) { shoe = shuffled(6); running = 0; }
+  buttons($('moves'));
+  $('coach').textContent = '';
+  $('dealer-cards').replaceChildren();
+  $('hands').replaceChildren();
+  round = { dealer: [], hands: [{ cards: [], stake: 100 }], at: 0, hidden: true, open: true };
+  say('Dealing.');
+  for (const [cards, hidden] of [[round.hands[0].cards], [round.dealer], [round.hands[0].cards], [round.dealer, true]]) {
+    cards.push(take(hidden));
+    drawTable();
+    await wait(300);
+  }
+  busy = false;
+  const mine = total(round.hands[0].cards).best === 21, theirs = total(round.dealer).best === 21;
+  if (mine || theirs) return finish();
+  ask();
+}
+const hand = () => round.hands[round.at];
+const pairNow = () => { const c = hand().cards; return c.length === 2 && worth(c[0]) === worth(c[1]) && round.hands.length < 4 && !(hand().split && worth(c[0]) === 1); };
+function bestMove() {
+  const h = hand(), [moves] = square(h.cards, upIndex(round.dealer[0]), pairNow());
+  return h.cards.length === 2 ? moves[0] : moves[1];
+}
+function ask() {
+  const h = hand(), t = total(h.cards);
+  if (t.best >= 21 || (h.split && worth(h.cards[0]) === 1 && h.cards.length === 2)) return nextHand();
+  const names = { S: 'Stand', H: 'Hit' };
+  if (h.cards.length === 2) names.D = 'Double';
+  if (pairNow()) names.P = 'Split';
+  const which = round.hands.length > 1 ? `Hand ${round.at + 1}: you` : 'You';
+  say(`${which} have ${spoken(t)} against ${UPS[upIndex(round.dealer[0])] === 'A' ? 'an ace' : UPS[upIndex(round.dealer[0])] === '8' ? 'an 8' : 'a ' + UPS[upIndex(round.dealer[0])]}. ${hints === 'first' ? `The best play is to ${WORDS[bestMove()].toLowerCase()}.` : 'What do you do?'}`);
+  buttons($('moves'), ...Object.keys(names).map(k => [names[k], () => act(k)]));
+}
+function coach(move) {
+  const h = hand(), best = bestMove(), cell = square(h.cards, upIndex(round.dealer[0]), pairNow());
+  asked++;
+  if (move === best) { right++; $('coach').textContent = `Right. ${WORDS[move]} is the best move here.`; }
+  else {
+    const gap = cell.length > 1 && h.cards.length === 2 ? cell[1 + KEYS.indexOf(best)] - cell[1 + KEYS.indexOf(move)] : 0;
+    $('coach').textContent = `${WORDS[best]} was better.` + (gap > 0 ? ` On average, ${WORDS[move].toLowerCase()} costs you $${gap.toFixed(gap < 10 ? 1 : 0)} more on a $100 bet.` : '');
+  }
+  record();
+}
+async function act(move) {
+  if (busy) return;
+  coach(move);
+  const h = hand();
+  if (move === 'S') return nextHand();
+  busy = true;
+  buttons($('moves'));
+  if (move === 'P') {
+    const other = { cards: [h.cards.pop()], stake: 100, split: true };
+    h.split = true;
+    round.hands.splice(round.at + 1, 0, other);
+    $('hands').replaceChildren();
+    drawTable();
+    await wait(400);
+  }
+  if (move === 'D') h.stake = 200;
+  h.cards.push(take());
+  drawTable();
+  await wait(550);
+  busy = false;
+  if (move === 'D') return nextHand();
+  ask();
+}
+async function nextHand() {
+  if (round.at + 1 >= round.hands.length) return finish();
+  round.at++;
+  busy = true;
+  buttons($('moves'));
+  if (hand().cards.length === 1) hand().cards.push(take());
+  drawTable();
+  await wait(500);
+  busy = false;
+  ask();
+}
+async function finish() {
+  busy = true;
+  round.open = false;
+  buttons($('moves'));
+  round.hidden = false;
+  running += count(round.dealer[1]);
+  drawTable();
+  await wait(700);
+  const natural = round.hands.length === 1 && round.hands[0].cards.length === 2 && !round.hands[0].split && total(round.hands[0].cards).best === 21;
+  const caught = total(round.dealer).best === 21;
+  if (!natural && !caught && round.hands.some(h => total(h.cards).best <= 21))
+    while (total(round.dealer).best < 17) { round.dealer.push(take()); drawTable(); await wait(650); }
+  const d = total(round.dealer).best;
+  let sum = 0;
+  for (const h of round.hands) {
+    const t = total(h.cards).best;
+    h.result = natural ? (caught ? 0 : 150) : caught && round.dealer.length === 2 ? -h.stake : t > 21 ? -h.stake : d > 21 || t > d ? h.stake : t < d ? -h.stake : 0;
+    sum += h.result;
+  }
+  money += sum;
+  drawTable();
+  record();
+  say(`${natural ? 'Blackjack! ' : ''}${caught && round.dealer.length === 2 ? 'Dealer has blackjack' : d > 21 ? 'Dealer busts' : `Dealer has ${d}`}. ${sum > 0 ? `You win $${sum}.` : sum < 0 ? `You lose $${-sum}.` : 'You break even.'}`);
+  busy = false;
+  buttons($('moves'), ['Deal again', newRound]);
+}
+picker($('hints'), { after: 'Check me after', first: 'Tell me first' }, 'after', key => { hints = key; if (round?.open && !busy) ask(); });
+$('show-count').addEventListener('change', () => { if (round) showCount(); else $('count').hidden = true; });
+record();
+say('You play against a six-deck shoe. The dealer stands on 17.');
+buttons($('moves'), ['Deal', newRound]);
+
+/* The chart */
+let chosen = ['h16', 8];
+const ROWS = [['Hard totals', ['h17', 'h16', 'h15', 'h14', 'h13', 'h12', 'h11', 'h10', 'h9', 'h8']], ['Soft totals', ['s20', 's19', 's18', 's17', 's16', 's15', 's14', 's13']], ['Pairs', ['p1', 'p10', 'p9', 'p8', 'p7', 'p6', 'p5', 'p4', 'p3', 'p2']]];
+const rowName = key => { const n = +key.slice(1); return key[0] === 'h' ? String(n) : key[0] === 's' ? `A,${n - 11}` : n === 1 ? 'A,A' : `${n},${n}`; };
+$('grids').innerHTML = ROWS.map(([title, rows]) => `<table class="grid-table"><caption>${title}</caption><thead><tr><th></th>${UPS.map(u => `<th scope="col">${u}</th>`).join('')}</tr></thead><tbody>${rows.map((key, r) =>
+  `<tr><th scope="row">${rowName(key)}</th>${CELLS[key].map((cell, up) => `<td><button type="button" class="m${cell[0][0]}" data-key="${key}" data-up="${up}" style="--d:${r + up}" aria-label="${rowName(key)} against ${UPS[up]}: ${WORDS[cell[0][0]]}">${cell[0][0]}</button></td>`).join('')}</tr>`).join('')}</tbody></table>`).join('');
+function drawChoice() {
+  const [key, up] = chosen, cell = CELLS[key][up], values = cell.slice(1), best = Math.max(...values);
+  for (const b of $('grids').querySelectorAll('button')) b.setAttribute('aria-pressed', b.dataset.key === key && +b.dataset.up === up);
+  $('choice').innerHTML = `<strong>${rowName(key)} against ${UPS[up] === 'A' ? 'an ace' : UPS[up]}: ${WORDS[cell[0][0]].toLowerCase()}.</strong><ul class="worths">${values.map((v, i) =>
+    `<li><span>${WORDS[KEYS[i]]}</span><i style="--from:${Math.min(50, 50 + v / 2.2)}%;--size:${Math.abs(v) / 2.2}%" class="${v > 0 ? 'up' : ''}"></i><b${v === best ? ' class="best"' : ''}>${v > 0 ? '+' : '−'}$${Math.abs(v).toFixed(1)}</b></li>`).join('')}</ul>`;
+}
+$('grids').addEventListener('click', e => { if (e.target.dataset.key) { chosen = [e.target.dataset.key, +e.target.dataset.up]; drawChoice(); } });
+drawChoice();
+whenSeen($('grids'), () => $('grids').classList.add('grown'));
+
+/* Three ways to play 100,000 hands */
+const STYLES = [['Follows the chart', '#0f8a5f', -.43], ['Never risks a bust', '#257de0', -3.96], ['Copies the dealer', '#d2540a', -5.67]], HANDS = 100000;
+const deck = new Uint8Array(312);
+{ let i = 0; for (let v = 1; v <= 10; v++) for (let n = v === 10 ? 96 : 24; n--;) deck[i++] = v; }
+let at = 312;
+const next = () => { const j = at + below(312 - at), v = deck[j]; deck[j] = deck[at]; deck[at++] = v; return v; };
+// Plays one round and returns the result in half bets.
+function quickRound(style) {
+  if (at > 234) at = 0;
+  const a = next(), up = next(), b = next(), hole = next(), u = (up + 8) % 10;
+  const value = (hard, ace) => ace && hard <= 11 ? hard + 10 : hard;
+  const natural = a + b === 11 && (a === 1 || b === 1), caught = up + hole === 11 && (up === 1 || hole === 1);
+  if (natural || caught) return natural ? (caught ? 0 : 3) : -2;
+  const ends = [];
+  const play = (hard, ace, cards, pair, split) => {
+    for (;;) {
+      const t = value(hard, ace), soft = ace && hard <= 11;
+      if (t >= 21) break;
+      let move;
+      if (style === 2) move = t < 17 ? 'H' : 'S';
+      else {
+        const cell = pair && ends.open < 4 ? CELLS['p' + pair][u] : CELLS[(soft ? 's' : 'h') + t]?.[u];
+        move = cell ? cell[0][cards === 2 ? 0 : 1] : t >= 17 ? 'S' : 'H';
+        if (style === 1 && move !== 'P' && !soft && hard >= 12) move = 'S';
+      }
+      if (move === 'S') break;
+      if (move === 'P') {
+        ends.open++;
+        for (let i = 0; i < 2; i++) {
+          const c = next();
+          if (pair === 1) ends.push([value(1 + c, true), 2]);
+          else play(pair + c, c === 1, 2, c === pair ? pair : 0, true);
+        }
+        return;
+      }
+      const c = next();
+      hard += c; ace ||= c === 1; cards++; pair = 0;
+      if (move === 'D') { ends.push([value(hard, ace), 4]); return; }
+    }
+    ends.push([value(hard, ace), 2]);
+  };
+  ends.open = 1;
+  play(a + b, a === 1 || b === 1, 2, a === b ? a : 0, false);
+  let hard = up + hole, ace = up === 1 || hole === 1;
+  if (ends.some(e => e[0] <= 21)) while (value(hard, ace) < 17) { const c = next(); hard += c; ace ||= c === 1; }
+  const d = value(hard, ace);
+  return ends.reduce((sum, [t, stake]) => sum + (t > 21 ? -stake : d > 21 || t > d ? stake : t < d ? -stake : 0), 0);
+}
+let lines = [[0], [0], [0]], dealt = 0, run = 0;
+const STEP = 500;
+function drawLines() {
+  const small = $('chart').clientWidth < 600, W = small ? 400 : 1000, H = small ? 300 : 380, L = 72, R = W - 20, T = 14, B = H - 56, low = -650000, high = 60000;
+  const x = n => L + (R - L) * n / HANDS, y = m => T + (B - T) * (high - Math.max(low, m)) / (high - low);
+  let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Money lost over 100,000 hands by three kinds of player">`;
+  for (const m of [0, -2e5, -4e5, -6e5]) s += `<path d="M${L} ${y(m)}H${R}" stroke="${m ? '#e4eaeb' : '#9fb0b3'}"/><text x="${L - 9}" y="${y(m) + 4}" text-anchor="end">${m ? '−$' + num(-m / 1000) + 'k' : '$0'}</text>`;
+  for (let n = 0; n <= HANDS; n += small ? 50000 : 20000) s += `<text x="${x(n)}" y="${B + 22}" text-anchor="${n === HANDS ? 'end' : 'middle'}">${num(n)}</text>`;
+  s += `<text x="${(L + R) / 2}" y="${B + 46}" text-anchor="middle">Hands played at $100 each</text>`;
+  STYLES.forEach(([, colour, edge], i) => {
+    s += `<path d="M${x(0)} ${y(0)}L${x(HANDS)} ${y(edge * HANDS)}" stroke="${colour}" stroke-width="1.5" stroke-dasharray="6 5"/>`;
+    s += `<polyline fill="none" stroke="${colour}" stroke-width="3" stroke-linejoin="round" points="${lines[i].map((m, k) => x(k * STEP).toFixed(1) + ',' + y(m).toFixed(1)).join(' ')}"/>`;
+  });
+  $('chart').innerHTML = s + '</svg>';
+  $('results').innerHTML = STYLES.map(([name, colour, edge], i) => { const m = lines[i][lines[i].length - 1]; return `<tr><th scope="row"><span class="key" style="background:${colour}"></span>${name}</th><td class="num">${dealt ? signed(m) : '–'}</td><td class="num">${dealt ? '$' + (-m / dealt).toFixed(2) : '–'}</td><td class="num">$${(-edge).toFixed(2)}</td></tr>`; }).join('');
+}
+function simulate() {
+  const id = ++run, began = performance.now();
+  lines = [[0], [0], [0]];
+  dealt = 0;
+  $('run').disabled = true;
+  (function frame() {
+    if (id !== run) return;
+    const quick = calm.matches || document.hidden, due = quick ? HANDS : HANDS * Math.min(1, (performance.now() - began) / 4000), stop = performance.now() + (quick ? 300 : 40);
+    while (dealt < due && performance.now() < stop) {
+      STYLES.forEach((_, i) => { let sum = 0; for (let k = 0; k < STEP; k++) sum += quickRound(i); lines[i].push(lines[i][lines[i].length - 1] + sum * 50); });
+      dealt += STEP;
+    }
+    drawLines();
+    if (dealt < HANDS) return requestAnimationFrame(frame);
+    $('run').disabled = false;
+  })();
+}
+drawLines();
+$('run').onclick = simulate;
+whenSeen($('chart'), simulate);
+
+/* Counting practice */
+let drill = 0;
+async function practise() {
+  const id = ++drill, speed = [900, 600, 350][+$('speed').value], cards = shuffled(1).slice(0, 20);
+  let sum = 0;
+  buttons($('drill-moves'));
+  $('drill-says').innerHTML = '<strong>Small cards add 1, tens and aces take 1 away.</strong>7s, 8s and 9s count as nothing. Keep the total in your head.';
+  for (const card of cards) {
+    const box = cardElement(card);
+    $('flash').replaceChildren(box);
+    sum += count(card);
+    // Practice is about reading cards in time, so this pause stays even with motion turned down.
+    await new Promise(done => setTimeout(done, speed));
+    if (id !== drill) return;
+  }
+  $('flash').replaceChildren(cardElement(0, true));
+  const options = new Set([sum]);
+  while (options.size < 4) options.add(sum + below(7) - 3);
+  $('drill-says').innerHTML = '<strong>What was the count?</strong>That was 20 cards.';
+  buttons($('drill-moves'), ...[...options].sort((a, b) => a - b).map(n => [(n > 0 ? '+' : n < 0 ? '−' : '') + Math.abs(n), () => {
+    const t = (sum > 0 ? '+' : sum < 0 ? '−' : '') + Math.abs(sum);
+    $('drill-says').innerHTML = n === sum ? `<strong>Right, it was ${t}.</strong>${sum > 0 ? 'More small cards have gone than big ones, which is good for you.' : sum < 0 ? 'The big cards are gone, so this is a bad time to bet.' : 'The big and small cards cancelled out.'}` : `<strong>Not quite, it was ${t}.</strong>Try pairing up big and small cards as they go by, because they cancel.`;
+    ready();
+  }]));
+  for (const b of $('drill-moves').children) b.className = 'button';
+}
+const ready = () => buttons($('drill-moves'), ['Start', practise]);
+$('flash').replaceChildren(cardElement(0, true));
+$('drill-says').innerHTML = '<strong>Twenty cards, one at a time.</strong>Count them as they go by, then pick your answer.';
+const showSpeed = () => { $('speed-n').textContent = ['Slow', 'Medium', 'Casino'][+$('speed').value]; };
+$('speed').addEventListener('input', showSpeed);
+showSpeed();
+ready();
+$('count-bars').innerHTML = COUNTS.map(([c, often, edge], i) => `<li style="--h:${Math.abs(edge) / 4};--o:${often / 27};--i:${i}" class="${edge > 0 ? 'up' : ''}"><b>${edge > 0 ? '+' : '−'}${Math.abs(edge).toFixed(1)}</b><i></i><span>${c > 0 ? '+' : c < 0 ? '−' : ''}${Math.abs(c)}</span></li>`).join('');
+whenSeen($('count-bars'), () => $('count-bars').classList.add('grown'));
+onWidth(drawLines);
+</script>
+</body>
+</html>
